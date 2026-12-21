@@ -39,4 +39,4 @@ To add a program, write it in `src/apps/`, implement the `App` trait from `src/a
 
 ## Releases
 
-Set the version in `Cargo.toml`, commit, and push a tag such as `v0.1.0`. GitHub Actions builds the programs for macOS and Linux, publishes them, updates the Homebrew formula and publishes the crate on crates.io.
+Set the version in `Cargo.toml`, commit, and push a tag such as `v0.1.0`. GitHub Actions builds the programs for macOS and Linux, publishes them on GitHub, Homebrew and crates.io, and then installs the release on four kinds of computers to check it.

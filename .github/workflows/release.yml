@@ -45,16 +45,42 @@ jobs:
           merge-multiple: true
       # install.sh checks what it downloads against this list.
       - run: cd dist && sha256sum *.tar.gz > SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS --generate-notes
-      - name: Update the Homebrew formula
+      - name: Make the Homebrew packages and formula
         run: |
           mkdir -p Formula
           packaging/formula.sh "${GITHUB_REF_NAME#v}" "$GITHUB_REPOSITORY" dist > Formula/tty95.rb
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/SHA256SUMS --generate-notes
+      - name: Publish the Homebrew formula
+        run: |
           git config user.name github-actions
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add Formula/tty95.rb
           git commit -m "Homebrew formula for $GITHUB_REF_NAME"
           git push
+
+  # Installs the new release the way everybody else does.
+  check:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-26-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install script
+        run: |
+          sh install.sh
+          test "$(~/.local/bin/tty95 --version)" = "tty95 ${GITHUB_REF_NAME#v}"
+      - name: Homebrew
+        run: |
+          PATH="$PATH:/home/linuxbrew/.linuxbrew/bin"
+          if ! command -v brew; then echo "This machine has no Homebrew."; exit 0; fi
+          brew tap "$GITHUB_REPOSITORY" "https://github.com/$GITHUB_REPOSITORY"
+          brew install "$GITHUB_REPOSITORY/tty95" 2>&1 | tee brew.log
+          # "Pouring" means that Homebrew used our package and built nothing.
+          grep "Pouring tty95-${GITHUB_REF_NAME#v}" brew.log
+          test "$("$(brew --prefix)/bin/tty95" --version)" = "tty95 ${GITHUB_REF_NAME#v}"
 
   crates-io:
     needs: publish
