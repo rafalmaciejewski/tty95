@@ -1,0 +1,47 @@
+[package]
+name = "tty95"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "A Windows 95 style desktop for your terminal"
+readme = "README.md"
+license = "MIT"
+repository = "https://github.com/rafalmaciejewski/tty95"
+keywords = ["terminal", "tui", "desktop", "retro", "kitty"]
+categories = ["command-line-utilities", "games"]
+exclude = ["/assets/source", "/docs/demo.gif", "/install.sh", "/examples", "/packaging", "/Formula", "/.github", "/PLAN.md"]
+
+[dependencies]
+alacritty_terminal = "0.26.0"
+arboard = { version = "3.7.0", default-features = false }
+base64 = "0.23.1"
+chrono = "0.4.46"
+crossterm = "0.29.0"
+flate2 = "1.1.11"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+libc = "0.2.192"
+portable-pty = "0.9.0"
+ratatui = "0.30.2"
+serde = { version = "1.0.230", features = ["derive"] }
+sysinfo = "0.40.5"
+toml = "1.2.3"
+unicode-width = "0.2.3"
+
+# Image work is far too slow without optimisation, even while developing.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-foundation = "0.3.2"
+
+# On macOS we call the system directly, to learn where a trashed file went.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+trash = "5.4.2"
